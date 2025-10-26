@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi Digital</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        .screen {
+            padding: 40px;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        
+        .login-screen {
+            display: block;
+        }
+        
+        .attendance-screen {
+            display: none;
+        }
+        
+        h1 {
+            color: #4a5568;
+            margin-bottom: 30px;
+            font-size: 28px;
+            font-weight: 700;
+        }
+        
+        h2 {
+            color: #2d3748;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        
+        .input-group {
+            margin-bottom: 25px;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            outline: none;
+        }
+        
+        input[type="text"]:focus {
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .info-card {
+            background: #f7fafc;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+            text-align: left;
+            border-left: 4px solid #667eea;
+        }
+        
+        .info-item {
+            margin-bottom: 15px;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 14px;
+            margin-bottom: 5px;
+            display: block;
+        }
+        
+        .info-value {
+            font-size: 16px;
+            color: #2d3748;
+            word-break: break-word;
+        }
+        
+        .time-display {
+            font-size: 28px;
+            font-weight: 700;
+            color: #2d3748;
+            margin: 15px 0;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+        
+        .status-present {
+            background: #c6f6d5;
+            color: #276749;
+        }
+        
+        .status-absent {
+            background: #fed7d7;
+            color: #c53030;
+        }
+        
+        .logout-btn {
+            background: linear-gradient(135deg, #e53e3e 0%, #dd6b20 100%);
+            margin-top: 20px;
+        }
+        
+        .location-loading {
+            color: #667eea;
+            font-style: italic;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 480px) {
+            .screen {
+                padding: 30px 20px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Login Screen -->
+        <div class="screen login-screen" id="loginScreen">
+            <h1>👤 Login Absensi</h1>
+            <div class="input-group">
+                <input type="text" id="userName" placeholder="Masukkan nama Anda..." autocomplete="off">
+            </div>
+            <button onclick="login()">Masuk ke Absensi</button>
+        </div>
+
+        <!-- Attendance Screen -->
+        <div class="screen attendance-screen" id="attendanceScreen">
+            <h2>📋 Absensi Digital</h2>
+            <div id="userInfo"></div>
+            
+            <div class="time-display" id="currentTime"></div>
+            
+            <div class="info-card">
+                <div class="info-item">
+                    <span class="info-label">Lokasi Saat Ini:</span>
+                    <div id="locationInfo">
+                        <span class="location-loading">Mendeteksi lokasi...</span>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Tanggal Absensi:</span>
+                    <span class="info-value" id="attendanceDate"></span>
+                </div>
+            </div>
+            
+            <div id="attendanceStatus"></div>
+            
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const loginScreen = document.getElementById('loginScreen');
+        const attendanceScreen = document.getElementById('attendanceScreen');
+        const userNameInput = document.getElementById('userName');
+        const userInfo = document.getElementById('userInfo');
+        const currentTime = document.getElementById('currentTime');
+        const locationInfo = document.getElementById('locationInfo');
+        const attendanceDate = document.getElementById('attendanceDate');
+        const attendanceStatus = document.getElementById('attendanceStatus');
+
+        // Current user data
+        let currentUser = null;
+        let currentLocation = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateClock();
+            setInterval(updateClock, 1000);
+            updateDate();
+        });
+
+        // Login function
+        function login() {
+            const name = userNameInput.value.trim();
+            if (name === '') {
+                alert('Silakan masukkan nama Anda!');
+                return;
+            }
+            
+            currentUser = name;
+            showAttendanceScreen();
+            getLocation();
+        }
+
+        // Show attendance screen
+        function showAttendanceScreen() {
+            loginScreen.style.display = 'none';
+            attendanceScreen.style.display = 'block';
+            userInfo.innerHTML = `<h3>Halo, <strong>${currentUser}</strong>!</h3>`;
+        }
+
+        // Logout function
+        function logout() {
+            currentUser = null;
+            currentLocation = null;
+            userNameInput.value = '';
+            loginScreen.style.display = 'block';
+            attendanceScreen.style.display = 'none';
+            locationInfo.innerHTML = '<span class="location-loading">Mendeteksi lokasi...</span>';
+            attendanceStatus.innerHTML = '';
+        }
+
+        // Update clock
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            currentTime.textContent = timeString;
+        }
+
+        // Update date
+        function updateDate() {
+            const now = new Date();
+            const dateString = now.toLocaleDateString('id-ID', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            attendanceDate.textContent = dateString;
+        }
+
+        // Get user location
+        function getLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    showPosition,
+                    showError,
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 0
+                    }
+                );
+            } else {
+                locationInfo.innerHTML = '<span class="info-value">Geolokasi tidak didukung browser ini.</span>';
+            }
+        }
+
+        // Show position
+        function showPosition(position) {
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+            currentLocation = { lat: latitude, lng: longitude };
+            
+            // Reverse geocoding using OpenStreetMap Nominatim
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`)
+                .then(response => response.json())
+                .then(data => {
+                    let locationText = 'Lokasi tidak ditemukan';
+                    if (data && data.display_name) {
+                        // Extract relevant location info
+                        const address = data.address;
+                        const city = address.city || address.town || address.village || address.county || 'Tidak diketahui';
+                        const country = address.country || 'Tidak diketahui';
+                        locationText = `${city}, ${country}`;
+                    }
+                    locationInfo.innerHTML = `<span class="info-value">${locationText} (${latitude.toFixed(4)}, ${longitude.toFixed(4)})</span>`;
+                    markAttendance();
+                })
+                .catch(error => {
+                    console.error('Error fetching location name:', error);
+                    locationInfo.innerHTML = `<span class="info-value">Lat: ${latitude.toFixed(4)}, Lng: ${longitude.toFixed(4)}</span>`;
+                    markAttendance();
+                });
+        }
+
+        // Handle location error
+        function showError(error) {
+            let errorMessage = 'Tidak dapat mendeteksi lokasi';
+            switch(error.code) {
+                case error.PERMISSION_DENIED:
+                    errorMessage = 'Izin lokasi ditolak. Aktifkan izin lokasi untuk absensi.';
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    errorMessage = 'Informasi lokasi tidak tersedia.';
+                    break;
+                case error.TIMEOUT:
+                    errorMessage = 'Waktu permintaan lokasi habis.';
+                    break;
+                case error.UNKNOWN_ERROR:
+                    errorMessage = 'Terjadi kesalahan tidak dikenal.';
+                    break;
+            }
+            locationInfo.innerHTML = `<span class="info-value">${errorMessage}</span>`;
+            markAttendance();
+        }
+
+        // Mark attendance
+        function markAttendance() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            attendanceStatus.innerHTML = `
+                <div class="status status-present">
+                    ✅ Absen Berhasil - ${timeString}
+                </div>
+                <p style="margin-top: 10px; color: #4a5568; font-size: 14px;">
+                    Absensi telah dicatat dengan lokasi dan waktu saat ini.
+                </p>
+            `;
+        }
+
+        // Handle Enter key in login
+        userNameInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                login();
+            }
+        });
+    </script>
+</body>
+</html>
+
